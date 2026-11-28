@@ -217,6 +217,27 @@ select.filter{padding:10px 12px;border-radius:10px;border:1px solid var(--linha)
 .pcard .lotes .lt .d{flex:1;min-width:0}
 .pcard .lotes .lt .d .lnm{font-size:12px;font-family:var(--mono);color:var(--tinta-2);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pcard .lotes .lt .lq{font-family:var(--mono);font-size:12.5px;font-weight:700}
+.rot{background:var(--alerta-bg);color:var(--alerta);font-weight:800;padding:1px 6px;border-radius:6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.pcard .usarbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 16px 2px}
+.usar1{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:9px;font-size:13px;font-weight:800;
+  background:var(--pinho);color:#fff;box-shadow:var(--sombra);transition:.15s}
+.usar1:hover{background:var(--pinho-2)}
+.usar1:active{transform:scale(.97)}
+.usar1[disabled]{background:var(--linha-2);color:var(--tinta-2);box-shadow:none;cursor:not-allowed}
+.usar1 svg{width:15px;height:15px}
+.reserva-note{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--tinta-2)}
+.reserva-note.alerta{color:var(--alerta)}
+.pcard .lotes .reserva-head{font-family:var(--mono);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--pinho-3);margin-top:4px;padding-top:9px;border-top:1px dashed var(--linha)}
+.badge-reserva{font-family:var(--mono);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;
+  background:var(--mel-soft);color:#5a3d0a;padding:2px 7px;border-radius:20px;margin-left:6px}
+[data-tema="escuro"] .badge-reserva{background:#4a3a1a;color:var(--mel)}
+/* botão × para limpar a busca */
+.search .limpax{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:7px;
+  display:grid;place-items:center;color:var(--tinta-2)}
+.search .limpax:hover{background:var(--papel-2);color:var(--tinta)}
+.search .limpax svg{position:static;transform:none;width:15px;height:15px;left:auto;top:auto}
+.search input.hasx{padding-right:38px}
 .mini{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--papel-2);color:var(--tinta-2);flex-shrink:0}
 .mini:hover{background:var(--pinho);color:#fff}
 .mini svg{width:14px;height:14px}
@@ -408,8 +429,16 @@ function diasAte(iso){
   const d = new Date(iso+"T00:00:00");
   return Math.round((d - HOJE())/86400000);
 }
+function localReserva(localId){ const l=db.locais.find(x=>x.id===localId); return !!(l && l.reserva); }
+// Estoque de CONSUMO (em casa) — ignora locais de reserva (mochilas)
 function estoqueProduto(pid){
-  return db.lotes.filter(l=>l.produtoId===pid).reduce((s,l)=>s + Number(l.quantidade||0), 0);
+  return db.lotes.filter(l=>l.produtoId===pid && !localReserva(l.localId))
+    .reduce((s,l)=>s + Number(l.quantidade||0), 0);
+}
+// Estoque de PRONTIDÃO (mochilas) — contado à parte, nunca entra no mínimo
+function estoqueReserva(pid){
+  return db.lotes.filter(l=>l.produtoId===pid && localReserva(l.localId))
+    .reduce((s,l)=>s + Number(l.quantidade||0), 0);
 }
 function statusEstoque(prod){
   const total = estoqueProduto(prod.id);
@@ -418,6 +447,8 @@ function statusEstoque(prod){
   if(total<min) return {cls:"st-warn",bg:"alerta",txt:"Abaixo do mínimo",total,min};
   return {cls:"st-ok",bg:"ok",txt:"Em estoque",total,min};
 }
+// Normaliza a validade para o dia 01 (padrão do app), mantendo mês e ano
+function diaUm(iso){ if(!iso||iso.length<10) return iso; return iso.slice(0,7)+"-01"; }
 function statusValidade(iso){
   const d = diasAte(iso);
   if(d===null) return {cls:"st-ok",label:"Sem validade",dias:null,cor:"var(--pinho-3)"};
@@ -461,8 +492,7 @@ const App = {
     this.renderNav();
     const v = document.getElementById("view");
     ({painel:()=>this.painel(v), estoque:()=>this.estoque(v),
-      produtos:()=>this.produtos(v), locais:()=>this.locais(v),
-      compras:()=>this.compras(v)}[this.aba] || (()=>this.painel(v)))();
+      produtos:()=>this.produtos(v), locais:()=>this.locais(v)}[this.aba] || (()=>this.painel(v)))();
     // Mantém o foco no campo de busca após re-renderizar (senão não dá pra digitar)
     if(this._focoBusca){
       const bi=document.getElementById("buscaInput");
@@ -480,7 +510,6 @@ const App = {
     const items = [
       ["painel","Painel", ic.painel, 0],
       ["estoque","Estoque", ic.caixa, alert],
-      ["compras","Compras", ic.carrinho, 0],
       ["produtos","Produtos", ic.tag, 0],
       ["locais","Locais", ic.pin, 0],
     ];
@@ -538,17 +567,39 @@ const App = {
             </div>` : `<span class="count">${compra.length} item(s)</span>`}</div>
           <div class="panel-body">
             ${compra.length ? compra.map(p=>{
-              const s=statusEstoque(p); const falta = Math.max(0, s.min - s.total);
+              const s=statusEstoque(p); const falta = Math.max(0, s.min - s.total); const resv=estoqueReserva(p.id);
               return `<div class="row" onclick="App.ir('estoque')" style="cursor:pointer">
                 <span class="cat" style="width:34px;height:34px;font-size:17px;border-radius:9px;background:var(--papel-2);display:grid;place-items:center;flex-shrink:0">${catIcon(p.categoria)}</span>
                 <div class="info"><div class="nm">${esc(p.nome)}</div>
-                  <div class="sub">Tem ${fmtQt(s.total)} · mínimo ${fmtQt(s.min)} ${esc(p.unidade||'un')}</div></div>
+                  <div class="sub">Tem ${fmtQt(s.total)} · mínimo ${fmtQt(s.min)} ${esc(p.unidade||'un')}${resv>0?` · 🎒 ${fmtQt(resv)} na reserva`:''}</div></div>
                 <span class="qt" style="color:var(--tijolo)">falta ${fmtQt(falta)}</span>
               </div>`;
             }).join("") : vazioMini("Tudo em dia! 🎉","Nenhum produto abaixo do estoque mínimo.")}
           </div>
         </div>
-      </div>`;
+      </div>
+      ${this.painelProntidao()}`;
+  },
+
+  // Painel de prontidão (mochilas) — só acompanha validade/rotação
+  painelProntidao(){
+    const lotesR = db.lotes.filter(l=>localReserva(l.localId) && l.validade)
+      .map(l=>({...l,dias:diasAte(l.validade)})).sort((a,b)=>a.dias-b.dias);
+    if(!lotesR.length) return "";
+    const trocar = lotesR.filter(l=>l.dias<=90).length;
+    return `<div class="panel" style="margin-top:18px">
+      <div class="panel-head"><h3>🎒 Prontidão — mochilas de emergência</h3>
+        <span class="count">${lotesR.length} item(s)${trocar?` · ${trocar} p/ trocar`:''}</span></div>
+      <div class="panel-body">
+        ${lotesR.map(l=>{const sv=statusValidade(l.validade); const rota=l.dias<=90;
+          return `<div class="row" onclick="App.abrirLote('${l.id}')" style="cursor:pointer">
+            <span class="pill-date ${sv.cls}">${fmtData(l.validade)}</span>
+            <div class="info"><div class="nm">${esc(nomeProd(l.produtoId))}</div>
+              <div class="sub">${esc(nomeLocal(l.localId))} · ${sv.label}${rota?` <span class="rot">trocar</span>`:''}</div></div>
+            <span class="qt">${fmtQt(l.quantidade)} ${esc(unidadeProd(l.produtoId))}</span>
+          </div>`;}).join("")}
+      </div>
+    </div>`;
   },
 
   /* ---------- ESTOQUE (cartões-etiqueta por produto) ---------- */
@@ -574,7 +625,7 @@ const App = {
       </div>
       ${db.produtos.length ? `
       <div class="toolbar">
-        <div class="search">${ic.busca}<input id="buscaInput" placeholder="Buscar produto (3+ letras)…" value="${esc(f.busca)}" oninput="App.setFiltro('busca',this.value)"></div>
+        <div class="search">${ic.busca}<input id="buscaInput" class="hasx" placeholder="Buscar produto (3+ letras)…" value="${esc(f.busca)}" oninput="App.setFiltro('busca',this.value)">${f.busca?`<button class="limpax" title="Limpar busca" onclick="App.limparBusca()">${ic.x}</button>`:""}</div>
         <select class="filter" onchange="App.setFiltro('status',this.value)">
           ${opt("todos","Todos os status",f.status)}${opt("baixo","Abaixo do mínimo",f.status)}${opt("ok","Em estoque",f.status)}${opt("zero","Esgotado",f.status)}
         </select>
@@ -595,33 +646,45 @@ const App = {
 
   cardProduto(p){
     const s = statusEstoque(p);
-    const lotes = db.lotes.filter(l=>l.produtoId===p.id)
+    const resv = estoqueReserva(p.id);
+    const un = esc(p.unidade||'un');
+    const lotesC = db.lotes.filter(l=>l.produtoId===p.id && !localReserva(l.localId))
+      .sort((a,b)=>(diasAte(a.validade)??9e9)-(diasAte(b.validade)??9e9));
+    const lotesR = db.lotes.filter(l=>l.produtoId===p.id && localReserva(l.localId))
       .sort((a,b)=>(diasAte(a.validade)??9e9)-(diasAte(b.validade)??9e9));
     const pct = s.min>0 ? Math.min(100, s.total/s.min*100) : (s.total>0?100:0);
     const minPos = s.min>0 && s.total>s.min ? Math.min(96, s.min/s.total*100) : null;
     const barCor = s.total<=0?"var(--tijolo)": s.total<s.min?"var(--mel)":"var(--ok)";
+    // linha de lote (consumível = mostra botão de baixa; reserva = só acompanha validade)
+    const linha = (l,consumivel)=>{ const sv=statusValidade(l.validade);
+      const rota = !consumivel && sv.dias!==null && sv.dias<=90;
+      return `<div class="lt">
+        <span class="pill-date ${sv.cls}">${l.validade?fmtData(l.validade):"sem val."}</span>
+        <div class="d"><div class="lnm">${sv.label} · ${esc(nomeLocal(l.localId))}${rota?` <span class="rot">trocar</span>`:""}</div></div>
+        <span class="lq">${fmtQt(l.quantidade)}</span>
+        <button class="mini" title="Editar lote" onclick="App.abrirLote('${l.id}')">${ic.lapis}</button>
+        ${consumivel?`<button class="mini" title="Dar baixa (consumir)" onclick="App.consumir('${l.id}')">${ic.menos}</button>`:""}
+      </div>`; };
     return `<div class="pcard">
       <div class="tag">
         <div class="cat">${catIcon(p.categoria)}</div>
         <div class="hd"><div class="nm">${esc(p.nome)}</div>
-          <div class="meta">${esc(p.categoria||'Outros')} · ${esc(p.unidade||'un')}</div></div>
+          <div class="meta">${esc(p.categoria||'Outros')} · ${un}</div></div>
         <span class="badge-st ${s.cls}">${s.txt}</span>
       </div>
       <div class="stockbar">
-        <div class="nums"><span>${fmtQt(s.total)} <small style="font-weight:600;color:var(--tinta-2)">${esc(p.unidade||'un')} em estoque</small></span>
+        <div class="nums"><span>${fmtQt(s.total)} <small style="font-weight:600;color:var(--tinta-2)">${un} em casa</small></span>
           <span class="min">mín ${fmtQt(s.min)}</span></div>
         <div class="meter"><i style="width:${pct}%;background:${barCor}"></i>${minPos?`<span class="minmark" style="left:${minPos}%"></span>`:""}</div>
       </div>
+      <div class="usarbar">
+        <button class="usar1" ${s.total<=0?'disabled':''} onclick="App.usar1('${p.id}')">${ic.menos}Usar 1</button>
+        ${ resv>0 ? `<span class="reserva-note ${s.total<s.min?'alerta':''}">🎒 ${fmtQt(resv)} ${un} na reserva${ s.total<s.min ? ' — repor em casa' : ''}</span>` : "" }
+      </div>
       <div class="lotes">
-        ${lotes.length ? lotes.map(l=>{const sv=statusValidade(l.validade);
-          return `<div class="lt">
-            <span class="pill-date ${sv.cls}">${l.validade?fmtData(l.validade):"sem val."}</span>
-            <div class="d"><div class="lnm">${sv.label} · ${esc(nomeLocal(l.localId))}</div></div>
-            <span class="lq">${fmtQt(l.quantidade)}</span>
-            <button class="mini" title="Editar lote" onclick="App.abrirLote('${l.id}')">${ic.lapis}</button>
-            <button class="mini" title="Dar baixa (consumir)" onclick="App.consumir('${l.id}')">${ic.menos}</button>
-          </div>`;}).join("")
-          : `<div class="lnm" style="font-family:var(--mono);color:var(--tinta-2);font-size:12px;padding:2px 0">Sem lotes — registre uma compra.</div>`}
+        ${lotesC.length ? lotesC.map(l=>linha(l,true)).join("")
+          : `<div class="lnm" style="font-family:var(--mono);color:var(--tinta-2);font-size:12px;padding:2px 0">Sem estoque em casa — registre uma compra.</div>`}
+        ${lotesR.length ? `<div class="reserva-head">🎒 Prontidão (reserva)</div>`+lotesR.map(l=>linha(l,false)).join("") : ""}
       </div>
       <div class="foot">
         <button onclick="App.abrirLote(null,'${p.id}')">${ic.plus}Compra</button>
@@ -632,42 +695,16 @@ const App = {
     </div>`;
   },
 
-  /* ---------- COMPRAS (histórico de lotes) ---------- */
-  compras(v){
-    const f=this.filtro;
-    let lotes = db.lotes.slice().sort((a,b)=>(b.dataCompra||"").localeCompare(a.dataCompra||"") || (b.criadoEm||0)-(a.criadoEm||0));
-    const q = this.termoBusca();
-    if(q) lotes = lotes.filter(l=>nomeProd(l.produtoId).toLowerCase().includes(q.toLowerCase()));
-    if(f.local!=="todos") lotes = lotes.filter(l=>l.localId===f.local);
-
-    v.innerHTML = `
-      <div class="page-head">
-        <div><div class="eyebrow">Histórico</div><h2>Compras registradas</h2>
-          <p>Cada compra vira um lote e soma ao estoque do produto</p></div>
-        <button class="btn" onclick="App.abrirLote()">${ic.plus}Registrar compra</button>
-      </div>
-      ${db.lotes.length ? `
-      <div class="toolbar">
-        <div class="search">${ic.busca}<input id="buscaInput" placeholder="Buscar por produto (3+ letras)…" value="${esc(f.busca)}" oninput="App.setFiltro('busca',this.value)"></div>
-        <select class="filter" onchange="App.setFiltro('local',this.value)">
-          ${opt("todos","Todos os locais",f.local)}${locaisOrdenados().map(l=>opt(l.id,l.nome,f.local)).join("")}
-        </select>
-      </div>
-      <div class="list">
-        ${lotes.length ? lotes.map(l=>{const sv=statusValidade(l.validade); const p=db.produtos.find(x=>x.id===l.produtoId);
-          return `<div class="litem">
-            <div class="ic">${catIcon(p?.categoria)}</div>
-            <div class="tx"><div class="t">${esc(nomeProd(l.produtoId))}</div>
-              <div class="s"><b>${fmtQt(l.quantidade)} ${esc(unidadeProd(l.produtoId))}</b> · ${esc(nomeLocal(l.localId))} · comprado ${fmtData(l.dataCompra)}</div>
-              <span class="pill-date ${sv.cls}" style="display:inline-block;margin-top:6px">Val: ${l.validade?fmtData(l.validade):"—"} · ${sv.label}</span></div>
-            <div class="acts">
-              <button class="mini" title="Editar" onclick="App.abrirLote('${l.id}')">${ic.lapis}</button>
-              <button class="mini" title="Duplicar" onclick="App.duplicarLote('${l.id}')">${ic.copia}</button>
-              <button class="mini" title="Excluir" onclick="App.excluirLote('${l.id}')">${ic.lixo}</button>
-            </div>
-          </div>`;}).join("") : vazio("Nada encontrado","Ajuste a busca.",ic.busca)}
-      </div>` : vazio("Nenhuma compra registrada","Registre uma compra para alimentar seu estoque.",ic.carrinho,
-        `<button class="btn" onclick="App.abrirLote()">${ic.plus}Registrar compra</button>`)}`;
+  // Usar 1: desconta 1 do lote que vence primeiro DENTRO de casa (nunca da reserva)
+  usar1(pid){
+    const lotes = db.lotes.filter(l=>l.produtoId===pid && !localReserva(l.localId) && Number(l.quantidade)>0)
+      .sort((a,b)=>(diasAte(a.validade)??9e9)-(diasAte(b.validade)??9e9));
+    if(!lotes.length){ toast("Sem estoque em casa para dar baixa.","bad"); return; }
+    const l = lotes[0];
+    l.quantidade = Math.max(0, Number(l.quantidade)-1);
+    if(l.quantidade===0) db.lotes = db.lotes.filter(x=>x.id!==l.id);
+    salvar(); this.render();
+    toast(`Baixa de 1 ${esc(unidadeProd(pid))} — ${esc(nomeProd(pid))}.`,"ok");
   },
 
   /* ---------- PRODUTOS (catálogo + mínimo) ---------- */
@@ -679,10 +716,10 @@ const App = {
     v.innerHTML = `
       <div class="page-head">
         <div><div class="eyebrow">Catálogo</div><h2>Produtos & estoque mínimo</h2>
-          <p>Defina aqui o mínimo de cada item. O alerta soma todos os lotes.</p></div>
+          <p>Defina aqui o mínimo de cada item. O mínimo considera só o que está em casa (consumo).</p></div>
         <button class="btn" onclick="App.abrirProduto()">${ic.plus}Novo produto</button>
       </div>
-      ${db.produtos.length?`<div class="toolbar"><div class="search">${ic.busca}<input id="buscaInput" placeholder="Buscar produto (3+ letras)…" value="${esc(f.busca)}" oninput="App.setFiltro('busca',this.value)"></div></div>`:""}
+      ${db.produtos.length?`<div class="toolbar"><div class="search">${ic.busca}<input id="buscaInput" class="hasx" placeholder="Buscar produto (3+ letras)…" value="${esc(f.busca)}" oninput="App.setFiltro('busca',this.value)">${f.busca?`<button class="limpax" title="Limpar busca" onclick="App.limparBusca()">${ic.x}</button>`:""}</div></div>`:""}
       <div class="list">
         ${prods.length ? prods.map(p=>{const s=statusEstoque(p);
           return `<div class="litem">
@@ -714,7 +751,7 @@ const App = {
         ${db.locais.length ? locaisOrdenados().map(l=>{const n=db.lotes.filter(x=>x.localId===l.id).length;
           return `<div class="litem">
             <div class="ic">${esc(l.icone||'📍')}</div>
-            <div class="tx"><div class="t">${esc(l.nome)}</div>
+            <div class="tx"><div class="t">${esc(l.nome)}${l.reserva?`<span class="badge-reserva">reserva</span>`:''}</div>
               <div class="s">${l.descricao?esc(l.descricao)+' · ':''}<b>${n}</b> lote(s) guardado(s) aqui</div></div>
             <div class="acts">
               <button class="mini" title="Editar" onclick="App.abrirLocal('${l.id}')">${ic.lapis}</button>
@@ -733,6 +770,7 @@ const App = {
       clearTimeout(this._t); this._t=setTimeout(()=>this.render(),450);
     } else this.render();
   },
+  limparBusca(){ clearTimeout(this._t); this.filtro.busca=""; this.render(); },
 
   fabAcao(){ if(this.aba==="produtos") this.abrirProduto();
     else if(this.aba==="locais") this.abrirLocal(); else this.abrirLote(); },
@@ -768,33 +806,33 @@ const App = {
             <button type="button" onclick="App.abrirLocal(null,true)" title="Novo local">${ic.plus}</button>
           </div></div>
       </div>
-      <div class="row2">
-        <div class="field" id="fld_val"><label>Validade</label>
+      <div class="field" id="fld_val"><label>Validade <span class="opt">o dia vira sempre 01</span></label>
           <input id="f_val" type="date" value="${l?.validade||''}">
-          <div class="msg">Informe a data de validade.</div></div>
-        <div class="field"><label>Data da compra <span class="opt">opcional</span></label>
-          <input id="f_compra" type="date" value="${l?.dataCompra||''}"></div>
-      </div>`;
+          <div class="hint">Padrão do app: guarda só o mês/ano (dia 01). Agrupa por mês automaticamente.</div>
+          <div class="msg">Informe a data de validade.</div></div>`;
+    const footExtra = id ? `<button class="btn danger" onclick="App.excluirLote('${id}')">${ic.lixo}Excluir</button>` : "";
     abrirModal(id?"Editar lote":"Registrar compra", body,
-      `<button class="btn ghost" onclick="fecharModal()">Cancelar</button>
+      `${footExtra}<button class="btn ghost" onclick="fecharModal()">Cancelar</button>
        <button class="btn" onclick="App.salvarLote('${id||''}')">${ic.check}${id?'Salvar':'Registrar'}</button>`);
   },
   salvarLote(id){
     const qt = parseFloat(document.getElementById("f_qt").value);
     const prod = document.getElementById("f_prod").value;
-    const validade = document.getElementById("f_val").value;
+    const validadeRaw = document.getElementById("f_val").value;
     if(!prod){ toast("Selecione um produto.","bad"); return; }
     if(isNaN(qt) || qt<0){ toast("Informe uma quantidade válida.","bad"); return; }
-    if(!validade){ document.getElementById("fld_val").classList.add("err"); toast("A data de validade é obrigatória.","bad"); return; }
-    const dados = {
-      produtoId: prod,
-      quantidade: qt,
-      localId: document.getElementById("f_local").value || null,
-      validade: validade,
-      dataCompra: document.getElementById("f_compra").value || null,
-    };
-    if(id){ Object.assign(db.lotes.find(x=>x.id===id), dados); toast("Lote atualizado.","ok"); }
-    else { db.lotes.push({id:uid(), criadoEm:Date.now(), ...dados}); toast("Compra registrada e somada ao estoque.","ok"); }
+    if(!validadeRaw){ document.getElementById("fld_val").classList.add("err"); toast("A data de validade é obrigatória.","bad"); return; }
+    const validade = diaUm(validadeRaw);              // normaliza para dia 01
+    const localId = document.getElementById("f_local").value || null;
+    if(id){
+      Object.assign(db.lotes.find(x=>x.id===id), {produtoId:prod, quantidade:qt, localId, validade});
+      toast("Lote atualizado.","ok");
+    } else {
+      // fundir com lote existente do mesmo produto + mês + local (um lote por mês)
+      const irmao = db.lotes.find(x=>x.produtoId===prod && x.validade===validade && x.localId===localId);
+      if(irmao){ irmao.quantidade = Number(irmao.quantidade)+qt; toast("Somado ao lote do mesmo mês.","ok"); }
+      else { db.lotes.push({id:uid(), criadoEm:Date.now(), produtoId:prod, quantidade:qt, localId, validade}); toast("Compra registrada e somada ao estoque.","ok"); }
+    }
     salvar(); fecharModal(); this.render();
   },
   duplicarLote(id){ const l=db.lotes.find(x=>x.id===id); if(!l)return;
@@ -861,26 +899,34 @@ const App = {
   /* ---- LOCAL ---- */
   abrirLocal(id=null, voltarLote=false){
     const l = id ? db.locais.find(x=>x.id===id) : null;
-    const icones=["📍","🗄️","🧊","❄️","🚪","🧺","🛒","🏠","🧴","💊","🎒"];
+    const icones=["📍","🗄️","🧊","❄️","🚪","🧺","🛒","🏠","🧴","💊","🎒","👜","💼"];
     const ic0 = l?.icone||"📍";
+    const resv = l?.reserva ? true : false;
     const body=`
       <div class="field" id="fld_lnome"><label>Nome do local</label>
-        <input id="l_nome" value="${l?esc(l.nome):''}" placeholder="Ex.: Armário da cozinha" autocomplete="off">
+        <input id="l_nome" value="${l?esc(l.nome):''}" placeholder="Ex.: Em casa" autocomplete="off">
         <div class="msg">Informe um nome.</div></div>
       <div class="field"><label>Ícone</label>
         <div class="chiprow" id="l_icones">${icones.map(i=>`<button type="button" class="chip ${i===ic0?'on':''}" data-ic="${i}" onclick="App.pickIc(this)" style="font-size:16px">${i}</button>`).join("")}</div></div>
+      <div class="field"><label>Tipo do local</label>
+        <div class="chiprow" id="l_tipo">
+          <button type="button" class="chip ${!resv?'on':''}" data-resv="0" onclick="App.pickResv(this)">🏠 Consumo (dia a dia)</button>
+          <button type="button" class="chip ${resv?'on':''}" data-resv="1" onclick="App.pickResv(this)">🎒 Reserva de prontidão</button>
+        </div>
+        <div class="hint">Reserva (mochilas) não entra no estoque de consumo, no mínimo nem no "Usar 1". Só acompanha a validade.</div></div>
       <div class="field"><label>Descrição <span class="opt">opcional</span></label>
         <input id="l_desc" value="${l?esc(l.descricao||''):''}" placeholder="Ex.: prateleira de cima"></div>`;
     abrirModal(id?"Editar local":"Novo local", body,
       `<button class="btn ghost" onclick="fecharModal()">Cancelar</button>
        <button class="btn" onclick="App.salvarLocal('${id||''}',${voltarLote})">${ic.check}Salvar</button>`);
-    this._icSel=ic0;
+    this._icSel=ic0; this._resvSel=resv;
   },
+  pickResv(el){ [...el.parentNode.children].forEach(c=>c.classList.remove("on")); el.classList.add("on"); this._resvSel=el.dataset.resv==="1"; },
   pickIc(el){ [...el.parentNode.children].forEach(c=>c.classList.remove("on")); el.classList.add("on"); this._icSel=el.dataset.ic; },
   salvarLocal(id, voltarLote){
     const nome=document.getElementById("l_nome").value.trim();
     if(!nome){ document.getElementById("fld_lnome").classList.add("err"); return; }
-    const dados={ nome, icone:this._icSel||"📍", descricao:document.getElementById("l_desc").value.trim() };
+    const dados={ nome, icone:this._icSel||"📍", reserva:!!this._resvSel, descricao:document.getElementById("l_desc").value.trim() };
     let novoId=id;
     if(id){ Object.assign(db.locais.find(x=>x.id===id),dados); toast("Local atualizado.","ok"); }
     else { novoId=uid(); db.locais.push({id:novoId, criadoEm:Date.now(), ...dados}); toast("Local criado.","ok"); }

@@ -1,5 +1,5 @@
 /* Provisão — Service Worker (offline-first) */
-const CACHE = "provisao-v6";
+const CACHE = "provisao-v7";
 const ASSETS = [
   "./",
   "./index.html",

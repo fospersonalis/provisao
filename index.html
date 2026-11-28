@@ -177,11 +177,14 @@ input,select,textarea{font-family:inherit;font-size:16px}
 .st-ok{background:var(--ok-bg);color:var(--ok)}
 .st-warn{background:var(--alerta-bg);color:var(--alerta)}
 .st-bad{background:var(--perigo-bg);color:var(--perigo)}
+.row{align-items:flex-start}
 .row .info{flex:1;min-width:0}
-.row .info .nm{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .info .sub{font-size:11.5px;color:var(--tinta-2);font-family:var(--mono);margin-top:1px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .qt{font-family:var(--mono);font-size:13px;font-weight:700;white-space:nowrap}
+.row .info .nm{font-weight:700;font-size:14px;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row .info .sub{font-size:11.5px;color:var(--tinta-2);font-family:var(--mono);margin-top:2px;
+  overflow-wrap:anywhere;line-height:1.4}
+.row .qt{font-family:var(--mono);font-size:13px;font-weight:700;white-space:nowrap;flex-shrink:0;text-align:right;padding-top:1px}
+.row .pill-date{align-self:flex-start}
 
 /* Barra de validade (assinatura) */
 .gauge{height:6px;border-radius:6px;background:var(--linha-2);overflow:hidden;margin-top:6px}
@@ -225,6 +228,14 @@ select.filter{padding:10px 12px;border-radius:10px;border:1px solid var(--linha)
 .usar1:active{transform:scale(.97)}
 .usar1[disabled]{background:var(--linha-2);color:var(--tinta-2);box-shadow:none;cursor:not-allowed}
 .usar1 svg{width:15px;height:15px}
+.usar1.sm{padding:7px 12px;font-size:12.5px;flex-shrink:0}
+.pklist{display:flex;flex-direction:column;gap:2px;max-height:52vh;overflow-y:auto;margin:0 -4px}
+.pkrow{display:flex;align-items:center;gap:11px;padding:9px 6px;border-radius:9px}
+.pkrow + .pkrow{border-top:1px solid var(--linha-2)}
+.pkrow:hover{background:var(--papel)}
+.toast-act{margin-left:6px;background:rgba(255,255,255,.22);color:inherit;font-weight:800;font-size:12.5px;
+  padding:5px 11px;border-radius:7px;flex-shrink:0;text-transform:uppercase;letter-spacing:.03em}
+.toast-act:hover{background:rgba(255,255,255,.34)}
 .reserva-note{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--tinta-2)}
 .reserva-note.alerta{color:var(--alerta)}
 .pcard .lotes .reserva-head{font-family:var(--mono);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;
@@ -422,6 +433,9 @@ function salvar(){
   try{ localStorage.setItem(CHAVE, JSON.stringify(db)); }
   catch(e){ armazenamentoOk=false; toast("Não foi possível salvar neste navegador (modo privado?). Use Exportar backup.","bad"); }
 }
+/* ---------- Desfazer (undo) ---------- */
+let undoStack = [];
+function snapshot(){ try{ undoStack.push(JSON.parse(JSON.stringify(db))); if(undoStack.length>30) undoStack.shift(); }catch(e){} }
 
 /* ---------- Cálculos ---------- */
 function diasAte(iso){
@@ -534,7 +548,7 @@ const App = {
       <div class="page-head">
         <div><div class="eyebrow">Visão geral</div><h2>Sua despensa hoje</h2>
           <p>Atualizado em ${new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'})}</p></div>
-        <button class="btn" onclick="App.abrirLote()">${ic.plus}Registrar compra</button>
+        <button class="btn" onclick="App.usar1Picker()">${ic.menos}Usar 1</button>
       </div>
       <div class="stats">
         <div class="stat"><div class="n">${m.produtos}</div><div class="l">${ic.tag}Produtos cadastrados</div></div>
@@ -695,16 +709,60 @@ const App = {
     </div>`;
   },
 
-  // Usar 1: desconta 1 do lote que vence primeiro DENTRO de casa (nunca da reserva)
-  usar1(pid){
+  // Desconta 1 do lote que vence primeiro DENTRO de casa (nunca da reserva). Retorna true se deu baixa.
+  _baixa1(pid){
     const lotes = db.lotes.filter(l=>l.produtoId===pid && !localReserva(l.localId) && Number(l.quantidade)>0)
       .sort((a,b)=>(diasAte(a.validade)??9e9)-(diasAte(b.validade)??9e9));
-    if(!lotes.length){ toast("Sem estoque em casa para dar baixa.","bad"); return; }
+    if(!lotes.length) return false;
     const l = lotes[0];
     l.quantidade = Math.max(0, Number(l.quantidade)-1);
     if(l.quantidade===0) db.lotes = db.lotes.filter(x=>x.id!==l.id);
-    salvar(); this.render();
-    toast(`Baixa de 1 ${esc(unidadeProd(pid))} — ${esc(nomeProd(pid))}.`,"ok");
+    salvar(); return true;
+  },
+  // Usar 1 a partir do cartão do produto
+  usar1(pid){
+    snapshot();
+    if(!this._baixa1(pid)){ toast("Sem estoque em casa para dar baixa.","bad"); return; }
+    this.render();
+    toast(`Baixa de 1 ${esc(unidadeProd(pid))} — ${esc(nomeProd(pid))}.`,"ok",{label:"Desfazer",fn:()=>App.desfazer()});
+  },
+
+  // Picker "Usar 1" (botão + do Painel): pesquisa e marca qual produto usar
+  usar1Picker(){
+    this._pkBusca = "";
+    abrirModal("Usar 1 — dar baixa", this._pkBody(),
+      `<button class="btn ghost" onclick="fecharModal()" style="flex:1;justify-content:center">Fechar</button>`);
+    setTimeout(()=>{ const i=document.getElementById("pkBusca"); if(i) i.focus(); },80);
+  },
+  _pkBody(){
+    return `<div class="search" style="margin-bottom:12px"><input id="pkBusca" placeholder="Buscar produto…" oninput="App.pkFiltro(this.value)" style="padding-left:14px">
+      </div><div id="pkList" class="pklist">${this._pkRows()}</div>`;
+  },
+  _pkRows(){
+    const q=(this._pkBusca||"").trim().toLowerCase();
+    let prods = produtosOrdenados().filter(p=>estoqueProduto(p.id)>0);
+    if(q) prods = prods.filter(p=>p.nome.toLowerCase().includes(q));
+    if(!prods.length) return `<div class="empty" style="padding:26px 10px"><p style="font-size:13px">${q?"Nenhum produto encontrado.":"Nada em casa para dar baixa."}</p></div>`;
+    return prods.map(p=>{ const s=statusEstoque(p);
+      return `<div class="pkrow">
+        <span class="cat" style="width:34px;height:34px;font-size:17px;border-radius:9px;background:var(--papel-2);display:grid;place-items:center;flex-shrink:0">${catIcon(p.categoria)}</span>
+        <div class="info" style="flex:1;min-width:0"><div class="nm" style="font-weight:700;font-size:14px;overflow-wrap:anywhere">${esc(p.nome)}</div>
+          <div class="sub" style="font-size:11.5px;color:var(--tinta-2);font-family:var(--mono)">tem ${fmtQt(s.total)} ${esc(p.unidade||'un')} em casa</div></div>
+        <button class="usar1 sm" onclick="App.pkUsar('${p.id}')">${ic.menos}Usar 1</button>
+      </div>`; }).join("");
+  },
+  pkFiltro(v){ this._pkBusca=v; const el=document.getElementById("pkList"); if(el) el.innerHTML=this._pkRows(); },
+  pkUsar(pid){
+    snapshot();
+    if(!this._baixa1(pid)){ toast("Sem estoque em casa.","bad"); return; }
+    this.render();                                   // atualiza o painel por trás
+    const el=document.getElementById("pkList"); if(el) el.innerHTML=this._pkRows();
+    toast(`Baixa de 1 — ${esc(nomeProd(pid))}.`,"ok",{label:"Desfazer",fn:()=>{ App.desfazer(); const e=document.getElementById("pkList"); if(e) e.innerHTML=App._pkRows(); }});
+  },
+  desfazer(){
+    if(!undoStack.length){ toast("Nada para desfazer.","bad"); return; }
+    db = undoStack.pop(); salvar(); aplicarTema(); this.render();
+    toast("Ação desfeita.","mel");
   },
 
   /* ---------- PRODUTOS (catálogo + mínimo) ---------- */
@@ -773,7 +831,9 @@ const App = {
   limparBusca(){ clearTimeout(this._t); this.filtro.busca=""; this.render(); },
 
   fabAcao(){ if(this.aba==="produtos") this.abrirProduto();
-    else if(this.aba==="locais") this.abrirLocal(); else this.abrirLote(); },
+    else if(this.aba==="locais") this.abrirLocal();
+    else if(this.aba==="painel") this.usar1Picker();
+    else this.abrirLote(); },
 
   /* ============================================================
      MODAIS — CRUD
@@ -837,8 +897,9 @@ const App = {
   },
   duplicarLote(id){ const l=db.lotes.find(x=>x.id===id); if(!l)return;
     db.lotes.push({...l, id:uid(), criadoEm:Date.now()}); salvar(); toast("Lote duplicado.","mel"); this.render(); },
-  excluirLote(id){ confirmar("Excluir este lote?","A quantidade dele sai do estoque. Não dá para desfazer.",()=>{
-    db.lotes = db.lotes.filter(x=>x.id!==id); salvar(); toast("Lote excluído.","ok"); this.render(); }); },
+  excluirLote(id){ confirmar("Excluir este lote?","A quantidade dele sai do estoque.",()=>{
+    snapshot(); db.lotes = db.lotes.filter(x=>x.id!==id); salvar(); this.render();
+    toast("Lote excluído.","ok",{label:"Desfazer",fn:()=>App.desfazer()}); }); },
   consumir(id){ const l=db.lotes.find(x=>x.id===id); if(!l)return;
     const body=`<p style="color:var(--tinta-2);font-size:13.5px;margin-bottom:14px">Quanto foi consumido de <b style="color:var(--tinta)">${esc(nomeProd(l.produtoId))}</b>? (atual: ${fmtQt(l.quantidade)} ${esc(unidadeProd(l.produtoId))})</p>
       <div class="field"><label>Quantidade consumida</label><input id="f_cons" type="number" inputmode="decimal" min="0" step="any" value="1"></div>`;
@@ -846,10 +907,11 @@ const App = {
   },
   aplicarConsumo(id){ const l=db.lotes.find(x=>x.id===id); const c=parseFloat(document.getElementById("f_cons").value);
     if(isNaN(c)||c<=0){toast("Valor inválido.","bad");return;}
+    snapshot();
     l.quantidade = Math.max(0, Number(l.quantidade)-c);
-    if(l.quantidade===0){ db.lotes=db.lotes.filter(x=>x.id!==id); toast("Lote esgotado e removido.","ok"); }
-    else toast("Baixa aplicada.","ok");
+    if(l.quantidade===0) db.lotes=db.lotes.filter(x=>x.id!==id);
     salvar(); fecharModal(); this.render();
+    toast("Baixa aplicada.","ok",{label:"Desfazer",fn:()=>App.desfazer()});
   },
 
   /* ---- PRODUTO ---- */
@@ -893,8 +955,8 @@ const App = {
     salvar(); toast("Produto duplicado (sem os lotes).","mel"); this.render(); },
   excluirProduto(id){ const n=db.lotes.filter(l=>l.produtoId===id).length;
     confirmar("Excluir produto?", n?`Isso também remove ${n} lote(s) e todo o estoque deste item.`:"Este produto não tem lotes.",()=>{
-      db.produtos=db.produtos.filter(x=>x.id!==id); db.lotes=db.lotes.filter(l=>l.produtoId!==id);
-      salvar(); toast("Produto excluído.","ok"); this.render(); }); },
+      snapshot(); db.produtos=db.produtos.filter(x=>x.id!==id); db.lotes=db.lotes.filter(l=>l.produtoId!==id);
+      salvar(); this.render(); toast("Produto excluído.","ok",{label:"Desfazer",fn:()=>App.desfazer()}); }); },
 
   /* ---- LOCAL ---- */
   abrirLocal(id=null, voltarLote=false){
@@ -937,8 +999,8 @@ const App = {
     db.locais.push({...l,id:uid(),nome:l.nome+" (cópia)",criadoEm:Date.now()}); salvar(); toast("Local duplicado.","mel"); this.render(); },
   excluirLocal(id){ const n=db.lotes.filter(l=>l.localId===id).length;
     confirmar("Excluir local?", n?`${n} lote(s) ficarão sem local (os itens continuam no estoque).`:"Nenhum lote usa este local.",()=>{
-      db.locais=db.locais.filter(x=>x.id!==id); db.lotes.forEach(l=>{ if(l.localId===id) l.localId=null; });
-      salvar(); toast("Local excluído.","ok"); this.render(); }); },
+      snapshot(); db.locais=db.locais.filter(x=>x.id!==id); db.lotes.forEach(l=>{ if(l.localId===id) l.localId=null; });
+      salvar(); this.render(); toast("Local excluído.","ok",{label:"Desfazer",fn:()=>App.desfazer()}); }); },
 
   /* ---- Tema / backup ---- */
   alternarTema(){ db.settings.tema = db.settings.tema==="escuro"?"claro":"escuro";
@@ -1022,11 +1084,17 @@ function confirmar(titulo, texto, onSim){
   window.__conf = onSim;
 }
 let toastTimer;
-function toast(msg, tipo=""){
+function toast(msg, tipo="", acao){
   const el=document.createElement("div"); el.className="toast "+tipo;
   el.innerHTML=`${tipo==='bad'?ic.alerta:tipo==='mel'?ic.copia:ic.check}<span>${esc(msg)}</span>`;
+  if(acao && acao.fn){
+    const b=document.createElement("button"); b.className="toast-act"; b.textContent=acao.label||"Desfazer";
+    b.onclick=()=>{ try{acao.fn();}catch(e){} el.remove(); };
+    el.appendChild(b);
+  }
   document.getElementById("toasts").appendChild(el);
-  setTimeout(()=>{ el.style.opacity="0"; el.style.transform="translateY(8px)"; setTimeout(()=>el.remove(),200); }, 2600);
+  const ms = acao ? 5000 : 2600;   // mais tempo quando há ação (desfazer)
+  setTimeout(()=>{ el.style.opacity="0"; el.style.transform="translateY(8px)"; setTimeout(()=>el.remove(),200); }, ms);
 }
 function aplicarTema(){
   const dark = db.settings.tema==="escuro";

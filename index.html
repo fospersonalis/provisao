@@ -478,9 +478,10 @@ function larguraValidade(dias){
   if(dias<0) return 4;
   return Math.max(4, Math.min(100, Math.round(dias/45*100)));
 }
+// Exibe só mês/ano (todo vencimento é no dia 01). O cálculo de dias usa a data completa.
 function fmtData(iso){
   if(!iso) return "—";
-  const [a,m,d]=iso.split("-"); return `${d}/${m}/${a}`;
+  const [a,m]=iso.split("-"); return `${m}/${a}`;
 }
 function nomeProd(id){ const p=db.produtos.find(x=>x.id===id); return p?p.nome:"—"; }
 function nomeLocal(id){ const l=db.locais.find(x=>x.id===id); return l?l.nome:"—"; }

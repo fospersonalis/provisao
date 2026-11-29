@@ -463,7 +463,7 @@ function statusEstoque(prod){
   return {cls:"st-ok",bg:"ok",txt:"Em estoque",total,min};
 }
 // Normaliza a validade para o dia 01 (padrão do app), mantendo mês e ano
-function diaUm(iso){ if(!iso||iso.length<10) return iso; return iso.slice(0,7)+"-01"; }
+function diaUm(iso){ if(!iso||iso.length<7) return iso; return iso.slice(0,7)+"-01"; }
 function statusValidade(iso){
   const d = diasAte(iso);
   if(d===null) return {cls:"st-ok",label:"Sem validade",dias:null,cor:"var(--pinho-3)"};
@@ -903,10 +903,10 @@ const App = {
             <button type="button" onclick="App.abrirLocal(null,true)" title="Novo local">${ic.plus}</button>
           </div></div>
       </div>
-      <div class="field" id="fld_val"><label>Validade <span class="opt">o dia vira sempre 01</span></label>
-          <input id="f_val" type="date" value="${l?.validade||''}">
-          <div class="hint">Padrão do app: guarda só o mês/ano (dia 01). Agrupa por mês automaticamente.</div>
-          <div class="msg">Informe a data de validade.</div></div>`;
+      <div class="field" id="fld_val"><label>Validade <span class="opt">mês e ano</span></label>
+          <input id="f_val" type="month" value="${(l?.validade||'').slice(0,7)}">
+          <div class="hint">Só mês/ano — o app registra no dia 01 e agrupa por mês automaticamente.</div>
+          <div class="msg">Informe o mês/ano de validade.</div></div>`;
     const footExtra = id ? `<button class="btn danger" onclick="App.excluirLote('${id}')">${ic.lixo}Excluir</button>` : "";
     abrirModal(id?"Editar lote":"Registrar compra", body,
       `${footExtra}<button class="btn ghost" onclick="fecharModal()">Cancelar</button>

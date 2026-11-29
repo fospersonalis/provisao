@@ -885,6 +885,8 @@ const App = {
     }
     const l = id ? db.lotes.find(x=>x.id===id) : null;
     const pid = l?.produtoId || produtoPre || db.produtos[0].id;
+    // Novo lote: já vem com o local de consumo ("Em casa") pré-selecionado
+    const localPre = l?.localId || (db.locais.find(x=>!x.reserva)?.id) || (db.locais[0]?.id) || "";
     const body = `
       <div class="field">
         <label>Produto</label>
@@ -899,7 +901,7 @@ const App = {
           <input id="f_qt" type="number" inputmode="decimal" min="0" step="any" value="${l?l.quantidade:''}" placeholder="0"></div>
         <div class="field"><label>Local <span class="opt">onde guardou</span></label>
           <div class="inline-add">
-            <select id="f_local">${db.locais.length?locaisOrdenados().map(x=>`<option value="${x.id}" ${l&&l.localId===x.id?'selected':''}>${esc(x.nome)}</option>`).join(""):`<option value="">— sem locais —</option>`}</select>
+            <select id="f_local">${db.locais.length?locaisOrdenados().map(x=>`<option value="${x.id}" ${x.id===localPre?'selected':''}>${esc(x.nome)}</option>`).join(""):`<option value="">— sem locais —</option>`}</select>
             <button type="button" onclick="App.abrirLocal(null,true)" title="Novo local">${ic.plus}</button>
           </div></div>
       </div>

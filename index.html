@@ -236,6 +236,19 @@ select.filter{padding:10px 12px;border-radius:10px;border:1px solid var(--linha)
 .toast-act{margin-left:6px;background:rgba(255,255,255,.22);color:inherit;font-weight:800;font-size:12.5px;
   padding:5px 11px;border-radius:7px;flex-shrink:0;text-transform:uppercase;letter-spacing:.03em}
 .toast-act:hover{background:rgba(255,255,255,.34)}
+.banner{display:flex;align-items:center;gap:12px;background:var(--alerta-bg);border:1px solid var(--mel-soft);border-radius:var(--raio);padding:13px 15px;margin-bottom:18px}
+.banner .bi{flex-shrink:0;color:var(--alerta)} .banner .bi svg{width:22px;height:22px}
+.banner .bt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.banner .bt b{font-size:13.5px} .banner .bt span{font-size:12px;color:var(--tinta-2);line-height:1.4}
+.banner .ba{display:flex;gap:7px;flex-shrink:0}
+@media(max-width:560px){ .banner{flex-wrap:wrap} .banner .ba{width:100%} .banner .ba .btn{flex:1;justify-content:center} }
+.auton{display:flex;align-items:center;gap:8px;padding:2px 16px 10px;font-size:12.5px;color:var(--tinta-2)}
+.auton .dot{width:9px;height:9px;border-radius:9px;flex-shrink:0} .auton small{color:var(--tinta-2)}
+.linkbtn{color:var(--pinho-3);font-weight:800;text-decoration:underline;font-size:11.5px}
+[data-tema="escuro"] .linkbtn{color:var(--mel)}
+.mini.destaque{background:var(--alerta-bg);color:var(--alerta)}
+.mini.destaque:hover{background:var(--mel);color:#3a2606}
+.side-foot button.on-notif, .topbar .topacts button.on-notif{color:var(--mel)}
 .reserva-note{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--tinta-2)}
 .reserva-note.alerta{color:var(--alerta)}
 .pcard .lotes .reserva-head{font-family:var(--mono);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;
@@ -371,6 +384,7 @@ select.filter{padding:10px 12px;border-radius:10px;border:1px solid var(--linha)
       <button id="instalarBtn" style="display:none;background:var(--mel);color:#3a2606;font-weight:800" onclick="App.instalar()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 11l4 4 4-4"/><rect x="4" y="17" width="16" height="4" rx="1"/></svg>Instalar app</button>
       <button onclick="App.exportar()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>Exportar backup</button>
       <button onclick="document.getElementById('importFile').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 8l5-5 5 5"/><path d="M12 3v12"/></svg>Importar backup</button>
+      <button id="notifBtn" onclick="App.toggleNotif()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Notificações</button>
       <button onclick="App.alternarTema()" id="temaBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Tema escuro</button>
     </div>
   </aside>
@@ -384,6 +398,7 @@ select.filter{padding:10px 12px;border-radius:10px;border:1px solid var(--linha)
         <button id="instalarBtnTop" style="display:none;background:var(--mel);color:#3a2606" title="Instalar app" onclick="App.instalar()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 11l4 4 4-4"/><rect x="4" y="17" width="16" height="4" rx="1"/></svg></button>
         <button onclick="App.exportar()" title="Exportar backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg></button>
         <button onclick="document.getElementById('importFile').click()" title="Importar backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 8l5-5 5 5"/><path d="M12 3v12"/></svg></button>
+        <button id="notifBtnTop" onclick="App.toggleNotif()" title="Notificações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
         <button onclick="App.alternarTema()" title="Alternar tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
       </div>
     </header>
@@ -417,7 +432,10 @@ const CATS = {
   "Limpeza":"🧽","Higiene":"🧴","Medicamentos":"💊","Enlatados":"🥫","Outros":"📦"
 };
 const UNIDADES = ["un","kg","g","L","ml","pct","cx","dz","rolo"];
-const DIAS_TROCA = 90;  // janela (em dias) para alertar "trocar" os itens da reserva
+const DIAS_TROCA = 90;      // janela (dias) para alertar "trocar" itens da reserva
+const META_AUTONOMIA = 90;  // meta de autonomia da casa (dias) — reserva para ~3 meses
+const BACKUP_DIAS = 7;      // avisa para fazer backup após esse tanto de dias
+const PERIODOS = {dia:1, semana:7, mes:30};  // dias por período de consumo
 
 /* ---------- Estado / persistência ---------- */
 let db = { produtos:[], locais:[], lotes:[], settings:{tema:"claro"} };
@@ -464,6 +482,15 @@ function statusEstoque(prod){
 }
 // Normaliza a validade para o dia 01 (padrão do app), mantendo mês e ano
 function diaUm(iso){ if(!iso||iso.length<7) return iso; return iso.slice(0,7)+"-01"; }
+// Autonomia: consumo diário e cobertura (dias que o estoque de casa dura)
+function consumoDiario(p){ const q=Number(p.consumoQtd||0); const per=PERIODOS[p.consumoPeriodo]||0;
+  return (q>0 && per>0) ? q/per : null; }
+function coberturaDias(p){ const r=consumoDiario(p); if(!r) return null;
+  return Math.floor(estoqueProduto(p.id)/r); }
+function minSugerido(p){ const r=consumoDiario(p); if(!r) return null;
+  return Math.ceil(r*META_AUTONOMIA); }
+function corCobertura(d){ if(d===null) return "var(--tinta-2)";
+  if(d < META_AUTONOMIA/3) return "var(--tijolo)"; if(d < META_AUTONOMIA) return "var(--mel)"; return "var(--ok)"; }
 function statusValidade(iso){
   const d = diasAte(iso);
   if(d===null) return {cls:"st-ok",label:"Sem validade",dias:null,cor:"var(--pinho-3)"};
@@ -550,6 +577,7 @@ const App = {
       .sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'}));
 
     v.innerHTML = `
+      ${this.bannerBackup()}
       <div class="page-head">
         <div><div class="eyebrow">Visão geral</div><h2>Sua despensa hoje</h2>
           <p>Atualizado em ${new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'})}</p></div>
@@ -597,7 +625,82 @@ const App = {
           </div>
         </div>
       </div>
+      ${this.painelAutonomia()}
       ${this.painelProntidao()}`;
+  },
+
+  // Banner "faça backup" — aparece se nunca exportou ou passou de BACKUP_DIAS, e não foi adiado
+  bannerBackup(){
+    const s=db.settings||{}; const agora=Date.now();
+    if(s.backupAdiadoAte && agora < s.backupAdiadoAte) return "";
+    const semDados = db.produtos.length===0 && db.lotes.length===0;
+    if(semDados) return "";
+    const ult=s.ultimoBackup||0;
+    const dias = ult ? Math.floor((agora-ult)/86400000) : null;
+    if(ult && dias < BACKUP_DIAS) return "";
+    const txt = ult ? `Faz ${dias} dia(s) que você não faz backup.` : "Você ainda não fez um backup dos seus dados.";
+    return `<div class="banner">
+      <div class="bi">${ic.alerta}</div>
+      <div class="bt"><b>Proteja seus dados</b><span>${txt} O backup é a sua rede de segurança se trocar de aparelho ou limpar o navegador.</span></div>
+      <div class="ba">
+        <button class="btn sm mel" onclick="App.exportar()">${ic.plus}Exportar agora</button>
+        <button class="btn sm ghost" onclick="App.adiarBackup()">Mais tarde</button>
+      </div>
+    </div>`;
+  },
+  adiarBackup(){ db.settings.backupAdiadoAte = Date.now()+3*86400000; salvar(); this.render(); toast("Ok, aviso novamente em 3 dias.","mel"); },
+
+  // ---- Notificações (resumo ao abrir o app) ----
+  async toggleNotif(){
+    if(!("Notification" in window)){ toast("Este navegador não suporta notificações.","bad"); return; }
+    if(Notification.permission==="denied"){ toast("Notificações bloqueadas. Libere nas permissões do site (cadeado na barra).","bad"); return; }
+    if(Notification.permission!=="granted"){
+      const perm=await Notification.requestPermission();
+      if(perm!=="granted"){ toast("Permissão não concedida.","bad"); return; }
+    }
+    db.settings.notifAtivada = !db.settings.notifAtivada; salvar(); atualizarBotaoNotif();
+    if(db.settings.notifAtivada){ toast("Notificações ativadas.","ok"); this.checarNotificacoes(true); }
+    else toast("Notificações desativadas.","mel");
+  },
+  checarNotificacoes(forcar){
+    if(!("Notification" in window) || Notification.permission!=="granted" || !db.settings.notifAtivada) return;
+    const hoje=new Date().toISOString().slice(0,10);
+    if(!forcar && db.settings.ultimaNotif===hoje) return;   // no máximo 1x por dia
+    const m=metricas();
+    const trocar=db.lotes.filter(l=>localReserva(l.localId)&&l.validade&&(diasAte(l.validade)??9e9)<=DIAS_TROCA).length;
+    const partes=[];
+    if(m.venc) partes.push(`${m.venc} vencido(s)`);
+    if(m.vence7) partes.push(`${m.vence7} vencendo em 7d`);
+    if(m.abaixo) partes.push(`${m.abaixo} abaixo do mínimo`);
+    if(trocar) partes.push(`${trocar} p/ trocar na reserva`);
+    db.settings.ultimaNotif=hoje; salvar();
+    if(!partes.length){ if(forcar) toast("Tudo em dia — nada a avisar.","ok"); return; }
+    try{ new Notification("Provisão — sua despensa", {body:partes.join(" · "), icon:"icon-192.png", tag:"provisao-resumo"}); }
+    catch(e){ if(forcar) toast(partes.join(" · "),"mel"); }
+  },
+
+  // Painel de autonomia: itens com menor cobertura (quem configurou consumo)
+  painelAutonomia(){
+    const itens = db.produtos.map(p=>({p, cob:coberturaDias(p)})).filter(x=>x.cob!==null)
+      .sort((a,b)=>a.cob-b.cob);
+    if(!itens.length) return `<div class="panel" style="margin-top:18px">
+      <div class="panel-head"><h3>${ic.relogio}Autonomia da casa</h3><span class="count">meta ${META_AUTONOMIA}d</span></div>
+      <div class="panel-body pad"><p style="color:var(--tinta-2);font-size:13px">Cadastre o <b>consumo médio</b> de um produto (ao criar/editar) para o app calcular quantos dias ele dura e montar aqui o placar de autonomia da reserva de 3 meses.</p></div></div>`;
+    const abaixo = itens.filter(x=>x.cob<META_AUTONOMIA).length;
+    return `<div class="panel" style="margin-top:18px">
+      <div class="panel-head"><h3>${ic.relogio}Autonomia da casa</h3>
+        <span class="count">${abaixo?`${abaixo} abaixo de ${META_AUTONOMIA}d`:`tudo ≥ ${META_AUTONOMIA}d 🎉`}</span></div>
+      <div class="panel-body">
+        ${itens.slice(0,8).map(({p,cob})=>{ const pctb=Math.max(4,Math.min(100,Math.round(cob/META_AUTONOMIA*100))); const cor=corCobertura(cob);
+          return `<div class="row" onclick="App.ir('estoque')" style="cursor:pointer">
+            <span class="cat" style="width:34px;height:34px;font-size:17px;border-radius:9px;background:var(--papel-2);display:grid;place-items:center;flex-shrink:0">${catIcon(p.categoria)}</span>
+            <div class="info"><div class="nm">${esc(p.nome)}</div>
+              <div class="sub">${fmtQt(estoqueProduto(p.id))} ${esc(p.unidade||'un')} · gasta ${fmtQt(p.consumoQtd)}/${p.consumoPeriodo==='mes'?'mês':p.consumoPeriodo}</div>
+              <div class="gauge"><i style="width:${pctb}%;background:${cor}"></i></div></div>
+            <span class="qt" style="color:${cor}">~${cob}d</span>
+          </div>`;}).join("")}
+      </div>
+    </div>`;
   },
 
   // Painel de prontidão (mochilas) — só acompanha validade/rotação
@@ -682,7 +785,9 @@ const App = {
         <div class="d"><div class="lnm">${sv.label} · ${esc(nomeLocal(l.localId))}${rota?` <span class="rot">trocar</span>`:""}</div></div>
         <span class="lq">${fmtQt(l.quantidade)}</span>
         <button class="mini" title="Editar lote" onclick="App.abrirLote('${l.id}')">${ic.lapis}</button>
-        ${consumivel?`<button class="mini" title="Dar baixa (consumir)" onclick="App.consumir('${l.id}')">${ic.menos}</button>`:""}
+        ${consumivel
+          ? `<button class="mini" title="Dar baixa (consumir)" onclick="App.consumir('${l.id}')">${ic.menos}</button>`
+          : `<button class="mini ${rota?'destaque':''}" title="Mover para casa (rotacionar)" onclick="App.moverParaCasa('${l.id}')">${ic.mover}</button>`}
       </div>`; };
     return `<div class="pcard">
       <div class="tag">
@@ -700,6 +805,9 @@ const App = {
         <button class="usar1" ${s.total<=0?'disabled':''} onclick="App.usar1('${p.id}')">${ic.menos}Usar 1</button>
         ${ resv>0 ? `<span class="reserva-note ${s.total<s.min?'alerta':''}">🎒 ${fmtQt(resv)} ${un} na reserva${ s.total<s.min ? ' — repor em casa' : ''}</span>` : "" }
       </div>
+      ${ (()=>{ const cob=coberturaDias(p); return cob!==null
+        ? `<div class="auton"><span class="dot" style="background:${corCobertura(cob)}"></span>Autonomia em casa: <b style="color:${corCobertura(cob)}">~${cob} dia(s)</b> <small>(meta ${META_AUTONOMIA}d)</small></div>`
+        : ""; })() }
       <div class="lotes">
         ${lotesC.length ? lotesC.map(l=>linha(l,true)).join("")
           : `<div class="lnm" style="font-family:var(--mono);color:var(--tinta-2);font-size:12px;padding:2px 0">Sem estoque em casa — registre uma compra.</div>`}
@@ -768,6 +876,25 @@ const App = {
     if(!undoStack.length){ toast("Nada para desfazer.","bad"); return; }
     db = undoStack.pop(); salvar(); aplicarTema(); this.render();
     toast("Ação desfeita.","mel");
+  },
+
+  // Rotação guiada: move um lote da reserva para "Em casa" e oferece repor a mochila
+  moverParaCasa(id){
+    const l=db.lotes.find(x=>x.id===id); if(!l) return;
+    const casa=db.locais.find(x=>!x.reserva);
+    if(!casa){ toast("Crie um local de consumo (ex.: Em casa) primeiro.","bad"); return; }
+    const bobId=l.localId, prodId=l.produtoId, qtd=l.quantidade;
+    confirmar("Rotacionar "+nomeProd(prodId)+"?",
+      `Move ${fmtQt(qtd)} ${unidadeProd(prodId)} da reserva para consumo em casa. Em seguida você pode registrar um novo para repor a mochila.`,
+      ()=>{
+        snapshot();
+        const irmao=db.lotes.find(x=>x.id!==id && x.produtoId===prodId && x.validade===l.validade && x.localId===casa.id);
+        if(irmao){ irmao.quantidade=Number(irmao.quantidade)+Number(qtd); db.lotes=db.lotes.filter(x=>x.id!==id); }
+        else { l.localId=casa.id; }
+        salvar(); this.render();
+        toast("Movido para consumo em casa.","ok",{label:"Desfazer",fn:()=>App.desfazer()});
+        setTimeout(()=>this.abrirLote(null, prodId, bobId), 350);  // repor a mochila
+      });
   },
 
   /* ---------- PRODUTOS (catálogo + mínimo) ---------- */
@@ -848,11 +975,12 @@ const App = {
                 <span class="count">${lotes.length} item(s)${tr?` · ${tr} p/ trocar`:''}</span></div>
               <div class="panel-body">
                 ${ lotes.length ? lotes.map(l=>{ const sv=statusValidade(l.validade); const rota=l.validade&&(l.dias??9e9)<=DIAS_TROCA;
-                  return `<div class="row" onclick="App.abrirLote('${l.id}')" style="cursor:pointer">
+                  return `<div class="row">
                     <span class="pill-date ${sv.cls}">${l.validade?fmtData(l.validade):'sem val.'}</span>
-                    <div class="info"><div class="nm">${esc(nomeProd(l.produtoId))}</div>
+                    <div class="info" onclick="App.abrirLote('${l.id}')" style="cursor:pointer"><div class="nm">${esc(nomeProd(l.produtoId))}</div>
                       <div class="sub">${sv.label}${rota?` <span class="rot">trocar</span>`:''}</div></div>
                     <span class="qt">${fmtQt(l.quantidade)} ${esc(unidadeProd(l.produtoId))}</span>
+                    <button class="mini ${rota?'destaque':''}" title="Mover para casa (rotacionar)" onclick="App.moverParaCasa('${l.id}')">${ic.mover}</button>
                   </div>`; }).join("")
                   : vazioMini("Mochila vazia","Adicione itens de validade longa a este kit.") }
               </div>
@@ -878,7 +1006,7 @@ const App = {
      ============================================================ */
 
   /* ---- LOTE / COMPRA ---- */
-  abrirLote(id=null, produtoPre=null){
+  abrirLote(id=null, produtoPre=null, localForce=null){
     if(db.produtos.length===0){
       abrirModal("Cadastre um produto antes", `<p style="color:var(--tinta-2);font-size:14px">Para registrar uma compra você precisa ter ao menos um produto no catálogo (com nome e estoque mínimo).</p>`,
         `<button class="btn ghost" onclick="fecharModal()">Agora não</button><button class="btn" onclick="fecharModal();App.abrirProduto()">Criar produto</button>`);
@@ -887,7 +1015,7 @@ const App = {
     const l = id ? db.lotes.find(x=>x.id===id) : null;
     const pid = l?.produtoId || produtoPre || db.produtos[0].id;
     // Novo lote: já vem com o local de consumo ("Em casa") pré-selecionado
-    const localPre = l?.localId || (db.locais.find(x=>!x.reserva)?.id) || (db.locais[0]?.id) || "";
+    const localPre = l?.localId || localForce || (db.locais.find(x=>!x.reserva)?.id) || (db.locais[0]?.id) || "";
     const body = `
       <div class="field">
         <label>Produto</label>
@@ -971,19 +1099,35 @@ const App = {
           <div class="hint">Abaixo disso, entra na lista de compras.</div></div>
         <div class="field"><label>Unidade</label>
           <select id="p_un">${UNIDADES.map(u=>`<option ${p&&p.unidade===u?'selected':(!p&&u==='un'?'selected':'')}>${u}</option>`).join("")}</select></div>
-      </div>`;
+      </div>
+      <div class="field"><label>Consumo médio <span class="opt">opcional — calcula a autonomia</span></label>
+        <div class="row2">
+          <input id="p_cqtd" type="number" inputmode="decimal" min="0" step="any" value="${p&&p.consumoQtd?p.consumoQtd:''}" placeholder="Ex.: 1" oninput="App.atualizaSugestao()">
+          <select id="p_cper" onchange="App.atualizaSugestao()">${["dia","semana","mes"].map(x=>`<option value="${x}" ${p&&p.consumoPeriodo===x?'selected':(!p&&x==='semana'?'selected':'')}>por ${x==='mes'?'mês':x}</option>`).join("")}</select>
+        </div>
+        <div class="hint" id="p_sug">Informe quanto você gasta, em média, para o app calcular quantos dias dura e sugerir o mínimo para ${META_AUTONOMIA} dias.</div></div>`;
     abrirModal(id?"Editar produto":"Novo produto", body,
       `<button class="btn ghost" onclick="fecharModal()">Cancelar</button>
        <button class="btn" onclick="App.salvarProduto('${id||''}',${voltarLote})">${ic.check}Salvar</button>`);
     this._catSel = cat;
   },
   pickCat(el){ [...el.parentNode.children].forEach(c=>c.classList.remove("on")); el.classList.add("on"); this._catSel=el.dataset.cat; },
+  atualizaSugestao(){
+    const q=parseFloat(document.getElementById("p_cqtd").value);
+    const per=PERIODOS[document.getElementById("p_cper").value]||0;
+    const el=document.getElementById("p_sug"); if(!el) return;
+    if(!(q>0)||!per){ el.innerHTML="Informe o consumo para calcular a autonomia e sugerir o mínimo."; return; }
+    const diario=q/per, sug=Math.ceil(diario*META_AUTONOMIA), un=esc(document.getElementById("p_un").value);
+    el.innerHTML=`Gasta ~${fmtQt(Number((diario*30).toFixed(2)))} ${un}/mês. Mínimo p/ ${META_AUTONOMIA} dias ≈ <b>${fmtQt(sug)} ${un}</b> · <button type="button" class="linkbtn" onclick="document.getElementById('p_min').value=${sug}">usar como mínimo</button>`;
+  },
   salvarProduto(id, voltarLote){
     const nome=document.getElementById("p_nome").value.trim();
     if(!nome){ document.getElementById("fld_nome").classList.add("err"); return; }
+    const cq=parseFloat(document.getElementById("p_cqtd").value);
     const dados={ nome, categoria:this._catSel||"Outros",
       estoqueMinimo: parseFloat(document.getElementById("p_min").value)||0,
-      unidade: document.getElementById("p_un").value };
+      unidade: document.getElementById("p_un").value,
+      consumoQtd: (cq>0?cq:null), consumoPeriodo: document.getElementById("p_cper").value };
     let novoId=id;
     if(id){ Object.assign(db.produtos.find(x=>x.id===id),dados); toast("Produto atualizado.","ok"); }
     else { novoId=uid(); db.produtos.push({id:novoId, criadoEm:Date.now(), ...dados}); toast("Produto cadastrado.","ok"); }
@@ -1049,7 +1193,9 @@ const App = {
     const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
     const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
     a.download=`provisao-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
-    URL.revokeObjectURL(a.href); toast("Backup exportado.","ok");
+    URL.revokeObjectURL(a.href);
+    db.settings.ultimoBackup=Date.now(); db.settings.backupAdiadoAte=0; salvar();
+    toast("Backup exportado.","ok"); if(this.aba==="painel") this.render();
   },
   importar(file){
     const r=new FileReader();
@@ -1136,6 +1282,11 @@ function toast(msg, tipo="", acao){
   const ms = acao ? 5000 : 2600;   // mais tempo quando há ação (desfazer)
   setTimeout(()=>{ el.style.opacity="0"; el.style.transform="translateY(8px)"; setTimeout(()=>el.remove(),200); }, ms);
 }
+function atualizarBotaoNotif(){
+  const ativo = ("Notification" in window) && Notification.permission==="granted" && !!(db.settings&&db.settings.notifAtivada);
+  const b=document.getElementById("notifBtn"); if(b){ b.classList.toggle("on-notif",ativo); if(b.childNodes[1]) b.childNodes[1].nodeValue = ativo?"Notificações on":"Notificações"; }
+  const t=document.getElementById("notifBtnTop"); if(t) t.classList.toggle("on-notif",ativo);
+}
 function aplicarTema(){
   const dark = db.settings.tema==="escuro";
   document.documentElement.setAttribute("data-tema", dark?"escuro":"claro");
@@ -1153,6 +1304,8 @@ const ic = {
   tag:S('<path d="M20.6 13.4L13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/>'),
   pin:S('<path d="M12 21s-7-5.7-7-11a7 7 0 0 1 14 0c0 5.3-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'),
   mochila:S('<path d="M8 7V6a4 4 0 0 1 8 0v1"/><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 12h6v4H9z"/>'),
+  mover:S('<path d="M5 12h13"/><path d="M12 6l6 6-6 6"/>'),
+  sino:S('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>'),
   plus:S('<path d="M12 5v14M5 12h14"/>'),
   menos:S('<path d="M5 12h14"/>'),
   lapis:S('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>'),
@@ -1194,6 +1347,8 @@ carregar();
 if(!db.settings.seed && db.produtos.length===0 && db.locais.length===0) seedInicial();
 aplicarTema();
 App.render();
+atualizarBotaoNotif();
+setTimeout(()=>App.checarNotificacoes(false), 1200);  // resumo ao abrir (no máx 1x/dia)
 
 document.getElementById("importFile").addEventListener("change",e=>{ if(e.target.files[0]) App.importar(e.target.files[0]); e.target.value=""; });
 document.getElementById("overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") fecharModal(); });
